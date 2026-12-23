@@ -1,0 +1,15 @@
+.git
+.github
+.lh
+TODO.txt
+web/node_modules
+keyuser_id_ed25519
+keyuser_id_ed25519;C
+l5_tokens.json
+*.png
+*.db
+*.db-wal
+*.db-journal
+*.exe
+binome
+

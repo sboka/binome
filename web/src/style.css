@@ -1,0 +1,33 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Custom scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #161920;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #2e3440;
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #4c566a;
+}
+
+/* Firefox scrollbar styling (standard properties) */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #2e3440 #161920;
+}
+
+/* xterm container fix */
+.xterm-viewport {
+  overflow-y: auto !important;
+}
