@@ -1,30 +1,24 @@
 # Binôme: Native Web Remote Management & Terminal Suite
 
-An embedded, web-native server management application inspired by the MobaXterm workflow—tabbed terminals, real-time "SFTP follows terminal path" tracking, live host telemetry, integrated code editing and visual diffing, in-tab RDP, and configuration import—plus a native Model Context Protocol (MCP) server for AI agents and mobile responsiveness. It ships without Wine, without an X11 virtual display, and without external sidecars: the Go binary embeds the Vue 3 SPA and uses pure-Go SQLite, so no separate frontend server or native database driver is required at runtime.
-
-Packaged as a single standalone Go binary or a multi-stage Alpine container, and accessed from modern web browsers and AI agent clients.
+An embedded, web-native server management application inspired by the MobaXterm workflow—tabbed terminals, real-time "SFTP follows terminal path" tracking, live host telemetry, integrated code editing and visual diffing, in-tab RDP, and configuration import—plus a native Model Context Protocol (MCP) server for AI agents and mobile responsiveness. It ships as a single standalone Go binary or multi-stage Alpine container with the Vue 3 SPA embedded and pure-Go SQLite, requiring no Wine, X11, or external sidecars.
 
 ---
 
 ## Key Features
 
-- **Hardware-Accelerated Tabbed Terminals**: High-performance `xterm.js` terminal tabs with persistent DOM mounting, split views (single, vertical, horizontal, quad grid), and multi-execution command broadcasting.
-- **Native SSH Model Context Protocol (MCP) Server**: Full JSON-RPC 2.0 implementation supporting Stdio, Server-Sent Events, and Streamable HTTP. Twenty-four registered tools cover host discovery/onboarding and trusted host-key management, synchronous/fleet/async command execution with task polling/cancellation, file browsing and streaming transfers, and host telemetry:
-  - Hosts: `ssh_list_hosts`, `ssh_get_host_info`, `ssh_onboard_host`, `ssh_list_known_hosts`, `ssh_forget_host_key`
-  - Commands/tasks: `ssh_exec`, `ssh_multi_exec`, `ssh_exec_async`, `ssh_multi_exec_async`, `ssh_get_task`, `ssh_cancel_task`, `ssh_list_tasks`, `ssh_get_batch`, `ssh_cancel_batch`
-  - Files/transfers: `ssh_read_file`, `ssh_write_file`, `ssh_list_dir`, `ssh_file_action`, `ssh_upload_file`, `ssh_upload_file_async`, `ssh_download_file`, `ssh_transfer_file`, `ssh_transfer_file_async`
-  - Telemetry: `ssh_get_telemetry`
+- **Tabbed Terminals**: `xterm.js` terminal tabs with persistent DOM mounting, split views (single, vertical, horizontal, quad grid), and multi-execution command broadcasting.
+- **Native SSH Model Context Protocol (MCP) Server**: Full JSON-RPC 2.0 implementation supporting Stdio, Server-Sent Events, and Streamable HTTP with 24 tools covering host discovery/onboarding, trusted host keys, sync/fleet/async command execution, SFTP browsing/transfers, and telemetry (see the [Registered MCP Tool Suite](#registered-mcp-tool-suite) table).
 - **SSH & SFTP REST API**: Execute remote commands and fetch telemetry directly over HTTP endpoints (`/api/ssh/exec`, `/api/ssh/multi-exec`, `/api/ssh/telemetry`), plus stateless direct SFTP endpoints under `/api/ssh/sftp/*`. The browser file drawer uses HTTP `/api/sftp/*` endpoints bound to the active terminal connection via `conn_id`.
 - **MCP Security Guardrails & Persistent Audit Log**: Dangerous-command regex inspection blocks catastrophic commands (for example `rm -rf /`, `mkfs`, forkbombs, and raw partition writes) unless `MCP_ALLOW_DANGEROUS=true`. Tool invocations are persisted in SQLite table `mcp_audit_logs` and exposed through `GET /api/mcp/audit` (optional `limit`, default 100) for the live status UI and automation.
-- **Universal Mobile & Multi-Device Responsiveness**:
-  - **Dynamic Viewport (`100dvh`)**: Mobile address bar and software keyboard adaptation without vertical layout jumping or clipping.
-  - **Slide-Over Overlay Drawers**: Left Sidebar and Right SFTP file browser slide over gracefully with dark backdrops and explicit `✕` close buttons, guaranteeing the terminal never gets squeezed on mobile screens.
+- **Mobile & Multi-Device Responsiveness**:
+  - **Dynamic Viewport (`100dvh`)**: Adapts to mobile address bars and software keyboards without layout jumping or clipping.
+  - **Overlay Drawers**: Left Sidebar and Right SFTP file browser slide over with backdrops and `✕` close buttons so the terminal is never squeezed on mobile screens.
   - **Mobile Terminal Touch Accessory Key Bar**: On-screen modifier and navigation keys (<kbd>ESC</kbd>, <kbd>TAB</kbd>, <kbd>CTRL</kbd>, <kbd>ALT</kbd>, <kbd>↑</kbd>, <kbd>↓</kbd>, <kbd>←</kbd>, <kbd>→</kbd>, <kbd>|</kbd>, <kbd>~</kbd>, <kbd>/</kbd>, <kbd>-</kbd>, and instant <kbd>^C</kbd> command cancel).
-  - **Responsive Top Navbar**: Mobile search toggle (`⚡`) and tools overflow menu (`⋯`) ensure all controls remain accessible on screens $< 640\text{px}$.
-- **Dynamic "SFTP Follows Terminal Path"**: The SFTP file drawer automatically tracks the active shell's working directory (`PWD`) in real time, with recursive PTS descendant inspection maintaining path tracking across `sudo -s`, `su -`, and subshells.
-- **Restricted Directory UX Hardening**: Graceful HTTP 403 Forbidden handling prevents directory snap-back loops on restricted paths (like `/root`), displaying non-destructive amber warning banners with automatic follow pause and resume.
-- **Live Host Telemetry Bar**: Real-time status gauge across the bottom of active terminals monitoring CPU%, RAM%, Disk%, Network RX/TX transfer rates, Uptime, and Load Average via out-of-band `/proc` polling.
-- **Interactive Custom File Editor & Visual Diff**: Double-click any remote file in the SFTP drawer to edit it in a custom text editor and save with `Ctrl+S` (or `Cmd+S`), or inspect a side-by-side visual diff. Diff mode shows additions/deletions stats, color-highlighted diff rows, and an editable split view (`Edit Copy`) that updates the diff live.
+  - **Responsive Top Navbar**: Mobile search toggle (`⚡`) and tools overflow menu (`⋯`) keep controls accessible on screens $< 640\text{px}$.
+- **SFTP Follows Terminal Path**: The SFTP drawer tracks the active shell's `PWD` in real time, with recursive PTS descendant inspection preserving tracking across `sudo -s`, `su -`, and subshells.
+- **Restricted Directory Handling**: HTTP 403 Forbidden responses on restricted paths (such as `/root`) show an amber warning banner and pause follow mode instead of looping.
+- **Live Host Telemetry Bar**: Status bar across active terminals monitoring CPU%, RAM%, Disk%, Network RX/TX rates, Uptime, and Load Average via out-of-band `/proc` polling.
+- **File Editor & Visual Diff**: Double-click any remote file in the SFTP drawer to edit and save (`Ctrl+S` / `Cmd+S`), or inspect a side-by-side visual diff with additions/deletions stats and an editable split view (`Edit Copy`).
 - **In-Tab HTML5 RDP**: Connect to Windows machines directly within browser tabs with clipboard synchronization and `.rdp` file parsing.
 - **Dual Configuration Ingestion**: Upload or mount both standard OpenSSH `~/.ssh/config` files and `MobaXterm.ini` / `.mxtsessions` bookmark trees with automatic credential and folder extraction.
 - **Sidebar Organization & QoL**:
@@ -37,20 +31,14 @@ Packaged as a single standalone Go binary or a multi-stage Alpine container, and
   - **Session Deletion Safety & Undo**: Themed confirmation modal with active tab warnings and a 5-second countdown Undo toast notification banner.
 - **Automatic SQLite Deduplication Migration**: Automatically migrates and cleans legacy duplicate session entries on server startup.
 - **Independent Save & Connect**: Save session configurations to SQLite without launching a connection tab, or click Connect to save in the background and connect immediately. Validates minimum required fields (`name` and `host`) before enabling.
-- **Built-in Security**:
-  - **Authentication enabled by default**: Explicit `AUTH_USER` + `AUTH_PASSWORD` enables constant-time HTTP Basic Auth, or a fresh install bootstraps a bcrypt-hashed admin password stored in SQLite. `/api/health` is always exempt; `AUTH_DISABLED=true` disables auth behind an authenticating proxy with a startup warning.
-  - **API Access Tokens**: Store, list, rotate, and delete hashed API tokens with expiry and fine-grained permission scopes (`admin`, `mcp:read`, `mcp:write`, `ssh:exec`, `sftp:read`, `sftp:write`, `sessions:read`, `sessions:write`, `audit:read`). Tokens may authenticate with a Bearer header or query parameter.
-  - **Encrypted credentials at rest**: Session passwords, private keys, and passphrases are sealed in SQLite with authenticated AES-256-GCM (`enc:v1:`). The encryption key comes from `BINOME_SECRET_KEY`, `BINOME_SECRET_KEY_FILE`, or an auto-generated `<db dir>/secret.key` (`0600`).
-  - **Optional SSL/TLS (HTTPS/WSS)**: When `ENABLE_TLS=true`, Binôme serves HTTPS/WSS using custom `TLS_CERT` / `TLS_KEY` PEM files when both are supplied, or an ephemeral ECDSA P-256 self-signed certificate otherwise. TLS is disabled by default.
-  - **Container Hardening**: Runs as a dedicated non-root `binome` user (`UID 1000`) inside Alpine Linux.
+- **Built-in Security**: Auth enabled by default (bcrypt bootstrap or static Basic Auth), scoped API tokens, AES-256-GCM (`enc:v1:`) credential encryption at rest, optional TLS, and non-root `binome` (`UID 1000`) container execution. See [Authentication, API Tokens & Secrets](#authentication-api-tokens--secrets).
 
 ---
 
 ## Repository & Published Image
 
 - **GitHub repository:** [github.com/sboka/binome](https://github.com/sboka/binome)
-- **GHCR image:** `ghcr.io/sboka/binome:latest`. CI publishes `latest` on pushes to `main` and on `v*` tag pushes. CI derives the image name from `GITHUB_REPOSITORY` (lowercased), so repository `sboka/binome` resolves to the image path shown above.
-- **Before pulling:** set the GHCR package visibility to public. If you fork or rename the repository, update the image identifier in `docker-compose.yml`; CI automatically derives its image name from `GITHUB_REPOSITORY`.
+- **GHCR image:** `ghcr.io/sboka/binome:latest` (public multi-arch `linux/amd64` and `linux/arm64`). CI derives the image name from `GITHUB_REPOSITORY` (lowercased); if you fork or rename the repository, update the image identifier in `docker-compose.yml`.
 
 ## Quick Start
 
@@ -62,17 +50,14 @@ The compose file builds a self-contained local image tagged `ghcr.io/sboka/binom
 docker compose up -d --build
 ```
 
-Alternatively, run the published multi-architecture image from GHCR (`linux/amd64` and `linux/arm64`) on a Docker host after the package is public. A fresh checkout requires Docker only; Node 22 and Go 1.24 run inside the multi-stage build.
+Alternatively, pull and run `ghcr.io/sboka/binome:latest` directly from GHCR. Building from source requires Docker only; Node 22 and Go 1.25 run inside the multi-stage build.
 
 ### 2. Access Binôme
 
-- The container listens on `PORT` (default `8080`).
-- The repository compose file publishes `8080:8080`, so the default URLs are:
-  - **HTTP**: `http://<server-ip>:8080`
-  - **HTTPS (if TLS enabled)**: `https://<server-ip>:8080`
-- If you use the secure compose mapping `8443:8080` below, the host-published port is `8443`; use that port in browser and MCP URLs. The container still listens on `8080`.
-- Authentication is enabled by default. Use the bootstrap credentials printed in `docker logs` on first start, or configure static Basic Auth credentials.
-- The Docker image sets `DB_PATH=/data/binome.db`. A native binary defaults to `data/binome.db`.
+- The container listens on `PORT` (default `8080`, published as `8080:8080` in `docker-compose.yml`).
+- If you remap the host port (for example `8443:8080`), use the host-published port in browser and MCP URLs.
+- Authentication is enabled by default (see `docker logs` on first start for bootstrap credentials).
+- `DB_PATH` defaults to `/data/binome.db` in Docker and `data/binome.db` for native binaries.
 
 ---
 
@@ -129,7 +114,7 @@ Changing or losing the key can make existing encrypted fields undecryptable; pre
 
 ## AI Agent Integration (Model Context Protocol / MCP)
 
-Binôme natively functions as an SSH & SFTP MCP Server, allowing autonomous AI agents (Claude Desktop, Antigravity, Cursor, etc.) to discover saved hosts, run commands, execute scripts, and manage files over MCP transports.
+Binôme exposes an SSH & SFTP MCP server over SSE, Streamable HTTP, and Stdio:
 
 ### Available MCP Endpoints and Modes
 
@@ -160,9 +145,7 @@ Add to your client's MCP configuration (`claude_desktop_config.json` or `mcp_ser
 }
 ```
 
-- Use `http` when TLS is not enabled; `https` requires `ENABLE_TLS=true`.
-- `8080` is the container port. If the host publishes `8443:8080`, replace `8080` with `8443`.
-- Use an API token with the necessary scopes (for example `admin`, or the required `mcp:*` / SSH / SFTP / sessions scopes). Omit the query parameter only when authentication is disabled.
+Use `https://` only when `ENABLE_TLS=true`, and use your host-published port if remapped. Omit `?token=...` only when `AUTH_DISABLED=true`.
 
 #### 2. Stdio Mode via Docker Exec
 
@@ -244,13 +227,13 @@ For automation scripts that prefer HTTP over MCP:
 | `GET /api/ssh/telemetry?host=<host-or-id>` | Live CPU/RAM/disk/network/load telemetry |
 | `GET /api/ssh/sftp/list`, `GET /api/ssh/sftp/read` | Stateless direct SFTP browse/read by host |
 | `POST /api/ssh/sftp/write`, `POST /api/ssh/sftp/action` | Stateless direct SFTP write or mkdir/touch/delete/rename/chmod |
-| `POST /api/ssh/sftp/upload`, `GET /api/ssh/sftp/download`, `POST /api/ssh/sftp/transfer` | Streaming upload/download and host-to-host transfers with SHA-256 verification; transfers require destination-write and source-read authorization |
+| `POST /api/ssh/sftp/upload`, `GET /api/ssh/sftp/download`, `POST /api/ssh/sftp/transfer` | Streaming upload/download and host-to-host transfers with SHA-256 verification |
 | `GET /api/sftp/{list,read,download,download-zip}`, `POST /api/sftp/{write,upload,action}` | Browser file-drawer SFTP endpoints bound to the active terminal connection via `conn_id` |
 | `GET /api/mcp/tools` | Registered MCP tool schema catalogue |
 | `GET /api/mcp/audit?limit=N` | Persisted SQLite audit log (default limit 100) |
 | `GET/POST/DELETE /api/tokens...`, `POST /api/auth/password` | Token management and admin password override (admin scope; see Authentication section) |
 
-All API endpoints except `/api/health` use the configured authentication mode. API tokens enforce the scopes described in the Authentication section; host-to-host SFTP transfers require both destination-write and source-read authorization.
+All API endpoints except `/api/health` enforce the configured authentication mode and token scopes.
 
 ---
 
@@ -307,7 +290,7 @@ The native MCP server and REST endpoints are always registered, guardrails are c
 
 ### Example Secure `docker-compose.yml`
 
-This example maps host port `8443` to container port `8080`, enables TLS, and uses explicit Basic Auth credentials. If you omit the auth credentials, Binôme bootstraps an admin password and prints it once in `docker logs`.
+This example maps host port `8443` to container port `8080`, enables TLS, and uses explicit Basic Auth credentials (see [Authentication, API Tokens & Secrets](#authentication-api-tokens--secrets) for bootstrap, custom PEM certs, and key overrides).
 
 ```yaml
 services:
@@ -334,7 +317,7 @@ volumes:
   binome_data:
 ```
 
-Use `https://<server-ip>:8443` in browser and MCP URLs with this mapping. With `ENABLE_TLS=true`, Binôme uses custom `TLS_CERT`/`TLS_KEY` PEM files only when both are supplied; otherwise it generates an ephemeral self-signed certificate. Encryption at rest uses a generated `/data/secret.key` unless you supply `BINOME_SECRET_KEY` or `BINOME_SECRET_KEY_FILE` to keep the key outside the database volume.
+Use `https://<server-ip>:8443` in browser and MCP URLs with this mapping.
 
 ---
 
@@ -358,7 +341,7 @@ binome/
 │   ├── telemetry/        # Out-of-band /proc metric poller (CPU, RAM, Disk, Net)
 │   └── version/          # Build metadata version/commit helpers
 ├── web/                  # Vue 3 + Tailwind CSS + xterm.js SPA; `dist` embedded via web/embed.go
-├── Dockerfile            # Multi-stage Alpine container build (Node 22, Go 1.24, Alpine 3.20)
+├── Dockerfile            # Multi-stage Alpine container build (Node 22, Go 1.25, Alpine 3.20)
 └── docker-compose.yml    # Local production Docker Compose orchestration
 ```
 
@@ -366,7 +349,7 @@ binome/
 
 ## Verification & Tests
 
-The Go server embeds `web/dist` via `web/embed.go`, so build the frontend before running Go checks/tests from a fresh checkout. CI uses Node 22 (`npm ci --no-audit --no-fund` + `npm run build`).
+The Go server embeds `web/dist` via `web/embed.go`, so build the frontend with Node 22 before running `go vet` or `go test` from a fresh checkout:
 
 ```bash
 cd web
@@ -377,7 +360,7 @@ go vet ./...
 go test -v ./...
 ```
 
-Without a built `web/dist`, Go compilation/tests can fail at the embed step. Run tests locally with Node 22 available for the frontend build; `go vet` and `go test` cover parsers, database/secrets, SSH, SFTP, RDP, API, and MCP packages.
+`go vet` and `go test` cover parsers, database/secrets, SSH, SFTP, RDP, API, and MCP packages.
 
 ---
 
@@ -387,8 +370,7 @@ Binôme uses GitHub Actions ([`.github/workflows/ci.yml`](../.github/workflows/c
 
 - **Test gate**: builds `web/dist` with Node 22 (`npm ci` + `npm run build`), then runs `go vet ./...` and `go test ./...`; any failure stops image publishing.
 - **Multi-arch image**: QEMU + Buildx builds `linux/amd64` and `linux/arm64` from the self-contained Dockerfile. Pushes on `main` and `v*` tags publish to GHCR; pull requests perform dry builds only.
-- **Tag policy**: CI derives image tags from the pushed ref and does not auto-create version tags. A manual `v*` tag (recommended initial: `v0.3.0`) publishes semver tags plus `latest` and creates a GitHub release.
-- **GHCR visibility**: set package visibility to public once so `docker compose pull` / `docker run` works without registry auth.
+- **Tag policy**: CI derives image tags from the pushed ref and does not auto-create version tags. Pushing a `v*` tag publishes semver tags plus `latest` and creates a GitHub release.
 
 ### Image tags
 
