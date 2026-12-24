@@ -263,6 +263,9 @@ func (s *Server) openUploadSource(ctx context.Context, req *uploadRequest) (io.R
 		if err != nil {
 			return nil, nil, req.sourceURL, -1, fmt.Errorf("failed to build HTTP request for source_url: %w", err)
 		}
+		if httpReq.URL == nil || (httpReq.URL.Scheme != "http" && httpReq.URL.Scheme != "https") {
+			return nil, nil, req.sourceURL, -1, fmt.Errorf("unsupported source_url scheme %q: only http and https are allowed", httpReq.URL.Scheme)
+		}
 		resp, err := transferHTTPClient.Do(httpReq)
 		if err != nil {
 			return nil, nil, req.sourceURL, -1, fmt.Errorf("failed to fetch source_url %q: %w", req.sourceURL, err)
