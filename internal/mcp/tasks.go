@@ -658,13 +658,20 @@ func (s *Server) taskList(limit int) (interface{}, error) {
 	if limit <= 0 {
 		limit = 20
 	}
+	if limit > 500 {
+		limit = 500
+	}
 	s.tasksMu.Lock()
 	all := make([]*AsyncTask, 0, len(s.tasks))
 	for _, t := range s.tasks {
 		all = append(all, t)
 	}
 	all = sortBySeqDesc(all)
-	out := make([]map[string]interface{}, 0, limit)
+	allocCap := limit
+	if len(all) < allocCap {
+		allocCap = len(all)
+	}
+	out := make([]map[string]interface{}, 0, allocCap)
 	for _, t := range all {
 		if len(out) >= limit {
 			break
