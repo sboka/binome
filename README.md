@@ -133,4 +133,6 @@ This project is developed using AI-assisted workflows.
 
 ## License
 
-MIT. See [`LICENSE`](LICENSE).
+MIT. See [`LICENSE`](LICENSE) and [`THIRD_PARTY_NOTICES.txt`](THIRD_PARTY_NOTICES.txt).
+
+> MobaXterm is a trademark of Mobatek; Binôme is an independent project not affiliated with or endorsed by Mobatek.
