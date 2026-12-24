@@ -4,6 +4,12 @@ Binôme is a web-native server management and terminal suite inspired by the Mob
 
 The Go binary embeds the Vue 3 SPA and uses pure-Go SQLite, so no separate frontend server or native database driver is required at runtime. It ships as a single standalone Go binary or a multi-stage Alpine container.
 
+## Screenshot
+
+![Binôme live SSH session with terminal, telemetry bar, SFTP browser, and saved session sidebar](docs/assets/binome-showcase.png)
+
+Live Alpine SSH session showing a connected terminal, real-time CPU/RAM/disk/network telemetry, an OSC-7-synchronized SFTP browser, and saved-session sidebar.
+
 ## Quick Start
 
 ### Run with Docker Compose
