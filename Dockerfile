@@ -40,6 +40,7 @@ RUN apk add --no-cache ca-certificates tzdata && \
 
 WORKDIR /app
 COPY --from=go-builder --chmod=755 --chown=binome:binome /out/binome /app/binome
+COPY --chmod=644 --chown=binome:binome THIRD_PARTY_NOTICES.txt /app/THIRD_PARTY_NOTICES.txt
 
 USER binome
 
